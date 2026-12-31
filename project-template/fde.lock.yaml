@@ -1,0 +1,21 @@
+{
+  "schema_version": "1.0",
+  "edition": "community-lite",
+  "project_name": "fde-project-template",
+  "platform_version": "2.2.0",
+  "mode": "lite",
+  "adapter": "standard_api",
+  "managed_files": {
+    ".agents/rules/fde-hard-rules.md": "73fc5bb1567397205efb6508dd5375d373669c90d356ef0ed2ccac8582af85eb",
+    ".agents/skills/platform/fde-discovery-modeling/SKILL.md": "07a9b8151c651aac50c99403c905418a7af0d8995ca78a996aa517a4c9b03ffe",
+    ".agents/skills/platform/fde-project-bootstrap/SKILL.md": "9be518536b0df4a9a22b39d3b262f831beaffb4d8c15fa95184005c26a09f65a",
+    ".agents/skills/platform/fde-spec-driven-dev/SKILL.md": "a05d18f4826a73ed298560a1a79de88ddc22c031e540ecad07c1eafa1c022222"
+  },
+  "project_owned_paths": [
+    ".agents/skills/project/",
+    "specs/",
+    "src/domain/",
+    "data/knowledge/",
+    "deliverables/"
+  ]
+}

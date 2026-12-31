@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "fde-kernel"
+version = "2.2.0"
+description = "Domain-agnostic 6-slot Enterprise FDE runtime kernel (Config, Storage, Versioned RAG, Rule Engine, FSM Gateway, Security Guards, Controlled Orchestration, Audit/Gate/4D Eval)"
+license = { text = "Apache-2.0" }
+authors = [{ name = "AI WorkDesign (Chen Lei)" }]
+requires-python = ">=3.12"
+dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/aiworkdesign/fde-platform"
+Repository = "https://github.com/aiworkdesign/fde-platform"
+Book = "https://github.com/aiworkdesign/enterprise-fde-book"
+
+[project.optional-dependencies]
+yaml = ["pyyaml>=6.0"]
+
+[tool.setuptools.packages.find]
+where = ["src"]

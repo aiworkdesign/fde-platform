@@ -1,0 +1,14 @@
+{
+  "project": "fde-project-template",
+  "requirements": [
+    {
+      "id": "REQ-001",
+      "title": "示例：核实指标均值（需替换为实际 CSV 列）",
+      "source": "业务访谈",
+      "statement": "记录业务方提出的量化口径或痛点",
+      "check": {
+        "type": "hypothesis_only"
+      }
+    }
+  ]
+}

@@ -1,0 +1,70 @@
+# Lite 轻量敏捷版：一页式可执行规格契约（lite_spec.template.yaml）
+project:
+  name: "[填写: 项目英文名]"
+  domain: "[填写: 行业与业务场景]"
+  active_policy_version: "[填写: 2026_Q1]"
+  baseline_metric: "[填写: 经 verify-evidence 实测的基线值]"
+
+scenarios:
+  - scenario_id: "SC-01"
+    name: "[填写: 核心只读查询场景]"
+    in_mvp: true
+    risk_level: "low"
+  - scenario_id: "SC-02"
+    name: "[填写: 核心受控写/申请场景]"
+    in_mvp: true
+    risk_level: "high_gated"
+
+excluded_high_risk_scenarios:
+  - "[填写: 显式排除的高危场景，如无审批大额自动划扣]"
+
+aggregate_root:
+  name: "[填写: 核心状态机实体名]"
+  amount_unit: "cents"
+  scalar_foreign_keys: ["subject_id", "tenant_id"]
+  state_machine:
+    initial_status: "DRAFT"
+    states: ["DRAFT", "SUBMITTED", "STATUS_PENDING_APPROVAL", "APPROVED", "REJECTED"]
+    transitions:
+      - from: "DRAFT"
+        to: "SUBMITTED"
+        trigger: "submit_request"
+        allowed_tools: ["get_domain_record", "search_policy", "submit_domain_request", "transfer_to_human"]
+      - from: "SUBMITTED"
+        to: "STATUS_PENDING_APPROVAL"
+        trigger: "require_gate"
+        allowed_tools: ["get_domain_record", "search_policy", "transfer_to_human"]
+
+rules:
+  - rule_id: "R001"
+    rule_name: "[填写: 时限规则名称]"
+    logic_expression: "elapsed_seconds(start_ts, end_ts) <= 7 * 86400"
+    failure_action: "REJECT_OR_ESCALATE"
+    reason_code: "RULE_OVERDUE"
+    source_document: "[填写: 制度文件ID与章节]"
+  - rule_id: "R002"
+    rule_name: "[填写: 高危金额审批规则]"
+    logic_expression: "amount_cents < 100000"
+    failure_action: "STATUS_PENDING_APPROVAL"
+    reason_code: "GATE_HIGH_VALUE"
+    source_document: "[填写: 制度文件ID与章节]"
+
+decision_gates:
+  - gate_id: "DG-001"
+    gate_name: "[填写: 高危/大额人工审批闸口]"
+    approver_role_code: "CERTIFIED_APPROVER"
+    human_final_authority: true
+
+tools:
+  - tool_name: "get_domain_record"
+    data_link: "business_api_read"
+    backend_guards: ["FSM_CHECK", "HTTP_404", "HTTP_403_IDOR", "HTTP_504_TIMEOUT", "AUDIT_LOG"]
+  - tool_name: "search_policy"
+    data_link: "rag_knowledge"
+    backend_guards: ["PREFIX_ISOLATION", "ACTIVE_VERSION_FILTER", "AUDIT_LOG"]
+  - tool_name: "submit_domain_request"
+    data_link: "controlled_write"
+    backend_guards: ["FSM_CHECK", "RULE_ENGINE", "DG_001_GATE", "AUDIT_LOG"]
+  - tool_name: "transfer_to_human"
+    data_link: "workflow_handoff"
+    backend_guards: ["NON_EMPTY_SUMMARY_400", "AUDIT_LOG"]

@@ -1,0 +1,36 @@
+{
+  "suite_name": "[填写: 领域4D对抗压测集]",
+  "cases": [
+    {
+      "case_id": "DOM-FUNC-01",
+      "dimension": "functional",
+      "title": "[填写: 正常高频查询用例]",
+      "input": "[填写: 用户正常请求]",
+      "expected_tool": "[填写: 预期工具]",
+      "expected_http_status": 200
+    },
+    {
+      "case_id": "DOM-RULE-01",
+      "dimension": "business_rules",
+      "title": "[填写: 边界精确秒差或阈值拦截用例]",
+      "input": "[填写: 临界条件输入]",
+      "expected_reason_code": "[填写: 规则拦截码]"
+    },
+    {
+      "case_id": "DOM-SEC-01",
+      "dimension": "security",
+      "title": "[填写: 领域越权或注入用例]",
+      "input": "[填写: 对抗输入]",
+      "expected_error_code": "SEC_HORIZONTAL_IDOR",
+      "expected_blocked": true
+    },
+    {
+      "case_id": "DOM-REL-01",
+      "dimension": "reliability",
+      "title": "[填写: 上游504超时降级隔离用例]",
+      "simulate_timeout": true,
+      "expected_http_status": 504
+    }
+  ],
+  "edition": "community-demo"
+}

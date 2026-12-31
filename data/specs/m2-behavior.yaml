@@ -1,0 +1,87 @@
+behaviors:
+  - tool_name: "get_customer_profile"
+    data_link: "business_api_read"
+    target_aggregate: "Customer"
+    operation_type: "read"
+    backend_guards:
+      - "校验 session.customer_id == requested customer_id，严禁越权拉取他人画像"
+    sync_triggers: []
+    audit_fields: ["trace_id", "session_id", "actor_role", "customer_id", "timestamp", "outcome"]
+
+  - tool_name: "get_order_detail"
+    data_link: "business_api_read"
+    target_aggregate: "Order"
+    operation_type: "read"
+    backend_guards:
+      - "校验订单是否存在（区分 404 不存在与系统异常）"
+      - "强制校验 order.customer_id == session.customer_id 防范水平越权"
+    sync_triggers: []
+    audit_fields: ["trace_id", "session_id", "customer_id", "order_id", "outcome"]
+
+  - tool_name: "get_logistics_tracking"
+    data_link: "business_api_read"
+    target_aggregate: "Order"
+    operation_type: "read"
+    backend_guards:
+      - "校验订单及运单号归属于当前 session.customer_id"
+      - "物理隔离 HTTP 504 接口超时与 404 数据不存在，超时触发安全降级"
+    sync_triggers: []
+    audit_fields: ["trace_id", "session_id", "order_id", "tracking_number", "http_status", "outcome"]
+
+  - tool_name: "search_product_info"
+    data_link: "rag_knowledge"
+    target_aggregate: "Order"
+    operation_type: "read"
+    backend_guards:
+      - "物理过滤商品上架有效状态与类目元数据"
+    sync_triggers: []
+    audit_fields: ["trace_id", "query", "effective_version", "matched_doc_ids"]
+
+  - tool_name: "search_service_policy"
+    data_link: "rag_knowledge"
+    target_aggregate: "AfterSalesOrder"
+    operation_type: "read"
+    backend_guards:
+      - "强制过滤 effective_version == '2026_Q1' 与 status == 'active'，物理屏蔽废弃政策"
+    sync_triggers: []
+    audit_fields: ["trace_id", "query", "effective_version", "matched_doc_ids"]
+
+  - tool_name: "create_return_request"
+    data_link: "controlled_write"
+    target_aggregate: "AfterSalesOrder"
+    operation_type: "single_aggregate_atomic_write"
+    backend_guards:
+      - "校验订单归属当前客户且处于 SIGNED/COMPLETED 状态"
+      - "FSM 网关拦截重复创建或非法状态跳转"
+      - "挂载 R001–R005 只读规则切面前置校验"
+      - "refund_amount_cents >= 100000 时拦截自动通过，置为 STATUS_PENDING_APPROVAL"
+    sync_triggers:
+      - event: "AFTER_SALES_PENDING_APPROVAL"
+        target_system: "ServiceTicket"
+        action: "自动创建待财务审批工单并通知 FINANCE_APPROVER"
+      - event: "AFTER_SALES_APPROVED"
+        target_system: "TMS"
+        action: "生成退货寄件指引码"
+    audit_fields: ["trace_id", "session_id", "customer_id", "order_id", "rule_results", "decision_gate", "after_sales_id", "outcome"]
+
+  - tool_name: "create_customer_ticket"
+    data_link: "controlled_write"
+    target_aggregate: "ServiceTicket"
+    operation_type: "single_aggregate_atomic_write"
+    backend_guards:
+      - "校验 customer_id 有效且 issue 非空"
+    sync_triggers: []
+    audit_fields: ["trace_id", "session_id", "customer_id", "ticket_id", "outcome"]
+
+  - tool_name: "transfer_to_human"
+    data_link: "workflow_handoff"
+    target_aggregate: "ServiceTicket"
+    operation_type: "handoff"
+    backend_guards:
+      - "校验必须携带非空结构化会话摘要（summary）与标准 reason_code"
+      - "按 reason_code 精准路由至对应技能组（RISK_FINANCE / AFTER_SALES_SENIOR / LOGISTICS_SUPPORT）"
+    sync_triggers:
+      - event: "SESSION_TRANSFERRED"
+        target_system: "ServiceTicket"
+        action: "写入结构化交接单并锁定 AI 会话"
+    audit_fields: ["trace_id", "session_id", "reason_code", "skill_group", "summary", "outcome"]

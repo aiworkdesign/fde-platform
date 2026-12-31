@@ -1,0 +1,22 @@
+discovery_brief:
+  enterprise_context:
+    daily_inquiries: 1000
+    human_agents: 20
+    core_categories:
+      - "[填写: 核心高频类目1]"
+      - "[填写: 核心高频类目2]"
+      - "[填写: 核心高频类目3]"
+    as_is_handling_time_seconds: 300
+  fact_assumption_matrix:
+    - item_id: "F-01"
+      statement: "[填写: 来自 verify-evidence 的已证实事实]"
+      type: "fact"
+      evidence_locator: "evidence_register.json#EV-001"
+      verification_status: "verified"
+      owner: "[填写: 业务数据负责人]"
+    - item_id: "A-01"
+      statement: "[填写: 未经试点证实的管理层预期，禁止标为 fact]"
+      type: "assumption"
+      evidence_locator: "evidence_register.json#EV-002"
+      verification_status: "pending_pilot"
+      owner: "[填写: 项目负责人]"

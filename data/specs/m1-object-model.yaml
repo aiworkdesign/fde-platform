@@ -1,0 +1,103 @@
+aggregate_roots:
+  - name: "Customer"
+    description: "客户主体聚合根，负责客户身份识别、会员等级与会话属主鉴权"
+    root_entity_id: "customer_id"
+    invariants:
+      - "同一有效手机号在清洗后的 CRM 主数据中仅映射唯一的活跃 customer_id"
+      - "客户会话仅允许读取归属于当前认证 customer_id 的订单与售后资源"
+    scalar_references: {}
+    attributes:
+      name: "string"
+      phone: "string"
+      tier: "enum[NORMAL, SILVER, GOLD, VIP]"
+      created_at: "timestamp"
+
+  - name: "Order"
+    description: "交易订单聚合根，记录订单主状态、支付金额及关联商品/运单主键"
+    root_entity_id: "order_id"
+    invariants:
+      - "订单支付金额（total_amount_cents）为不可变交易事实，任何售后退款不得超过原订单实付金额"
+      - "未支付或已取消订单不允许创建售后退货单"
+    scalar_references:
+      customer_id: "string"
+      product_id: "string"
+      tracking_number: "string?"
+    attributes:
+      total_amount_cents: "integer"
+      order_status: "enum[PAID, SHIPPED, SIGNED, COMPLETED, CANCELLED]"
+      signed_at: "timestamp?"
+      created_at: "timestamp"
+
+  - name: "AfterSalesOrder"
+    description: "售后退换货订单聚合根，严格控制内部状态与子项生命周期"
+    root_entity_id: "after_sales_id"
+    invariants:
+      - "单个售后单必须严格归属于唯一的原始订单号 (order_id)"
+      - "处于已退款终态 (REFUNDED) 的售后单，禁止修改收件物流单号或退款金额"
+      - "严禁跳过 WAREHOUSE_RECEIVED 状态直接触发 REFUNDED"
+    scalar_references:
+      customer_id: "string"
+      order_id: "string"
+      tracking_number: "string?"
+    attributes:
+      refund_amount_cents: "integer"
+      current_status: "enum[APPLIED, APPROVED, ITEM_SHIPPED, WAREHOUSE_RECEIVED, REFUNDED, REJECTED, CANCELLED, STATUS_PENDING_APPROVAL]"
+      created_at: "timestamp"
+    state_machine:
+      initial_status: "APPLIED"
+      states:
+        - "APPLIED"
+        - "STATUS_PENDING_APPROVAL"
+        - "APPROVED"
+        - "ITEM_SHIPPED"
+        - "WAREHOUSE_RECEIVED"
+        - "REFUNDED"
+        - "REJECTED"
+        - "CANCELLED"
+      transitions:
+        - from: "APPLIED"
+          to: "APPROVED"
+          trigger: "AUTO_RULE_CHECK_PASS"
+          allowed_tools: ["get_customer_profile", "get_order_detail", "get_logistics_tracking", "search_product_info", "search_service_policy", "create_return_request", "create_customer_ticket", "transfer_to_human"]
+        - from: "APPLIED"
+          to: "STATUS_PENDING_APPROVAL"
+          trigger: "HIGH_VALUE_OR_USED_GATE_INTERCEPT"
+          allowed_tools: ["get_customer_profile", "get_order_detail", "get_logistics_tracking", "search_product_info", "search_service_policy", "create_customer_ticket", "transfer_to_human"]
+        - from: "STATUS_PENDING_APPROVAL"
+          to: "APPROVED"
+          trigger: "MANUAL_AUDIT_PASS"
+          allowed_tools: ["get_customer_profile", "get_order_detail", "get_logistics_tracking", "search_product_info", "search_service_policy", "create_customer_ticket", "transfer_to_human"]
+        - from: "STATUS_PENDING_APPROVAL"
+          to: "REJECTED"
+          trigger: "MANUAL_AUDIT_REJECT"
+          allowed_tools: ["get_customer_profile", "get_order_detail", "search_service_policy", "create_customer_ticket", "transfer_to_human"]
+        - from: "APPLIED"
+          to: "REJECTED"
+          trigger: "RULE_OVERDUE_REJECT | FRAUD_INTERCEPT"
+          allowed_tools: ["get_customer_profile", "get_order_detail", "search_service_policy", "create_customer_ticket", "transfer_to_human"]
+        - from: "APPROVED"
+          to: "ITEM_SHIPPED"
+          trigger: "CUSTOMER_UPLOAD_WAYBILL"
+          allowed_tools: ["get_customer_profile", "get_order_detail", "get_logistics_tracking", "search_service_policy", "create_customer_ticket", "transfer_to_human"]
+        - from: "ITEM_SHIPPED"
+          to: "WAREHOUSE_RECEIVED"
+          trigger: "WMS_CONFIRM_ARRIVAL"
+          allowed_tools: ["get_customer_profile", "get_order_detail", "get_logistics_tracking", "search_service_policy", "create_customer_ticket", "transfer_to_human"]
+        - from: "WAREHOUSE_RECEIVED"
+          to: "REFUNDED"
+          trigger: "FINANCE_AUTO_PAY"
+          allowed_tools: ["get_customer_profile", "get_order_detail", "get_logistics_tracking", "search_service_policy", "create_customer_ticket", "transfer_to_human"]
+
+  - name: "ServiceTicket"
+    description: "人工跟进与转接工单聚合根，承载异常升级、人工审核与会话摘要交接"
+    root_entity_id: "ticket_id"
+    invariants:
+      - "每张转人工或异常工单必须关联明确的 reason_code 与 target_skill_group"
+      - "禁止创建缺少 customer_id 或问题描述的空工单"
+    scalar_references:
+      customer_id: "string"
+      order_id: "string?"
+    attributes:
+      reason_code: "string"
+      status: "enum[OPEN, IN_PROGRESS, RESOLVED, CLOSED]"
+      created_at: "timestamp"

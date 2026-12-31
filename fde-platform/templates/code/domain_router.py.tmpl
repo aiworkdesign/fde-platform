@@ -1,0 +1,39 @@
+"""Domain Intent & Slot Router Template (Deterministic + FSM Tool Whitelist)."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from fde_kernel import SessionContext
+
+
+def route_domain_turn(
+    ctx: SessionContext,
+    user_message: str,
+    allowed_tools: list[str],
+    *,
+    tool_executor: Any,
+) -> dict[str, Any]:
+    """Route user_message deterministically, respecting FSM allowed_tools and missing slots."""
+    msg = user_message.strip()
+
+    if any(k in msg for k in ("人工", "投诉", "转接")):
+        if "transfer_to_human" not in allowed_tools:
+            return {"response": "当前状态暂不允许转人工操作。", "blocked": True, "tool_results": []}
+        res = tool_executor("transfer_to_human", {"summary": msg})
+        return {"response": "已为您转接人工专员，请稍候。", "tool_results": [res]}
+
+    if any(k in msg for k in ("查询", "进度", "状态")):
+        # Replace with domain entity ID extraction & missing-slot follow-up prompt
+        if "REC-" not in msg:
+            return {
+                "response": "请提供您要查询的业务单号（例如 REC-001），以便为您核实进度。",
+                "tool_results": [],
+            }
+        res = tool_executor("get_domain_record", {"resource_id": "REC-001"})
+        return {"response": f"查询结果：{res}", "tool_results": [res]}
+
+    return {
+        "response": "抱歉，该问题超出当前受控服务范围，如需进一步协助可申请转人工处理。",
+        "tool_results": [],
+    }

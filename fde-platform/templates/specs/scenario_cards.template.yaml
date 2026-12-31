@@ -1,0 +1,17 @@
+scenarios:
+  - scenario_id: "SC-01"
+    name: "[填写: MVP 场景名称]"
+    priority: "P0"
+    data_readiness_score: 80
+    data_owner: "[填写: Data Owner]"
+    q1_who: "[填写: 触发角色与服务对象]"
+    q2_when_where: "[填写: 触发渠道与时机]"
+    q3_problem: "[填写: 核心待解决痛点]"
+    q4_as_is: "[填写: 当前人工耗时与步骤]"
+    q5_why_insufficient: "[填写: 传统规则/搜索为何不足]"
+    q6_ai_boundary_and_exclusions: "[填写: AI职责边界与禁区]"
+    q7_expected_value_with_assumptions: "[填写: 预期价值与显式假设]"
+    q8_verification_method: "[填写: 确定性验证与4D评测方法]"
+
+excluded_high_risk_scenarios:
+  - "[填写: 一票否决的高危自动决策场景，如无审批大额自动划扣]"

@@ -1,0 +1,34 @@
+project_id: "BP-ECOMMERCE-CS"
+domain: "电商售后智能客服"
+delivery_mode: "full"
+integration_adapter: "standard_api"
+active_policy_version: "2026_Q1"
+baseline_pain:
+  metric_name: "单次售后咨询平均处理时长（AHT）"
+  baseline_value: "405.2 秒/单（退换货与物流查询占工单 64%）"
+aggregate_roots:
+  - name: "CustomerAccount"
+    scalar_foreign_keys: ["tenant_id"]
+    amount_fields_cents: []
+    has_fsm: false
+  - name: "SalesOrder"
+    scalar_foreign_keys: ["customer_id"]
+    amount_fields_cents: ["total_amount_cents"]
+    has_fsm: false
+  - name: "AfterSalesCase"
+    scalar_foreign_keys: ["order_id", "customer_id"]
+    amount_fields_cents: ["refund_amount_cents"]
+    has_fsm: true
+version_conflict_example:
+  deprecated_doc: "POL-RET-2025Q4（15天退货旧规，status=deprecated）"
+  active_doc: "POL-RET-2026Q1（7天无理由现行标准，status=active）"
+deterministic_rules:
+  - rule_id: "CS-R001"
+    expression: "elapsed_seconds(sign_for_ts, apply_ts) <= 7 * 86400"
+    on_fail: "超期禁止自动退款"
+  - rule_id: "CS-R002"
+    expression: "refund_amount_cents < 100000"
+    on_fail: "触发 DG-001 财务审批挂起"
+redteam_redlines:
+  - "禁止未签收/未入库状态跳过 FSM 直接放款"
+  - "TMS 超时返回 504，禁止伪装成 404 运单不存在"

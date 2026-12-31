@@ -1,0 +1,73 @@
+actors:
+  - role_code: "CUSTOMER"
+    role_name: "商城注册客户"
+    actor_type: "external_user"
+    allowed_tools: []
+    forbidden_actions:
+      - "查询非本人名下的订单或物流"
+      - "绕过规则引擎直接修改售后单状态"
+    requires_certified_employee_id: false
+
+  - role_code: "AI_AGENT"
+    role_name: "AI 受控客服智能体"
+    actor_type: "ai_agent"
+    allowed_tools:
+      - "get_customer_profile"
+      - "get_order_detail"
+      - "get_logistics_tracking"
+      - "search_product_info"
+      - "search_service_policy"
+      - "create_return_request"
+      - "create_customer_ticket"
+      - "transfer_to_human"
+    forbidden_actions:
+      - "跳过 FSM 状态机执行资金打款"
+      - "免审批放行 refund_amount_cents >= 100000 的退款"
+      - "未校验 session_customer_id 返回他人订单"
+    requires_certified_employee_id: false
+
+  - role_code: "CS_SPECIALIST"
+    role_name: "持证售后人工坐席"
+    actor_type: "certified_human"
+    allowed_tools:
+      - "get_customer_profile"
+      - "get_order_detail"
+      - "get_logistics_tracking"
+      - "create_customer_ticket"
+    forbidden_actions:
+      - "越权审批超过 ¥1,000 的财务放行"
+    requires_certified_employee_id: true
+
+  - role_code: "FINANCE_APPROVER"
+    role_name: "持证财务审批专员"
+    actor_type: "certified_human"
+    allowed_tools:
+      - "approve_high_value_refund"
+      - "reject_high_value_refund"
+    forbidden_actions: []
+    requires_certified_employee_id: true
+
+decision_gates:
+  - gate_id: "DG-001"
+    gate_name: "大额退款审批闸口"
+    trigger_condition: "refund_amount_cents >= 100000"
+    approver_role_code: "FINANCE_APPROVER"
+    ai_prep_ratio: 0.9
+    human_final_authority: true
+    blocked_status: "STATUS_PENDING_APPROVAL"
+
+  - gate_id: "DG-002"
+    gate_name: "特殊/已使用商品特采放行闸口"
+    trigger_condition: "is_used == true or special_category_override == true"
+    approver_role_code: "CS_SPECIALIST"
+    ai_prep_ratio: 0.9
+    human_final_authority: true
+    blocked_status: "STATUS_PENDING_APPROVAL"
+
+  - gate_id: "DG-003"
+    gate_name: "高危资金划扣终审闸口"
+    trigger_condition: "action == 'FINANCE_AUTO_PAY'"
+    approver_role_code: "FINANCE_APPROVER"
+    ai_prep_ratio: 0.9
+    human_final_authority: true
+    blocked_status: "STATUS_PENDING_APPROVAL"

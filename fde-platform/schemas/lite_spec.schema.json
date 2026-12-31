@@ -1,0 +1,96 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fde-platform.local/schemas/lite_spec.schema.json",
+  "title": "FDE Lite Agile Specification Contract",
+  "type": "object",
+  "required": ["project", "scenarios", "aggregate_root", "rules", "decision_gates", "tools"],
+  "properties": {
+    "project": {
+      "type": "object",
+      "required": ["name", "domain", "active_policy_version", "baseline_metric"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "domain": { "type": "string", "minLength": 1 },
+        "active_policy_version": { "type": "string", "minLength": 1 },
+        "baseline_metric": { "type": "string", "minLength": 1 }
+      }
+    },
+    "scenarios": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 3,
+      "items": {
+        "type": "object",
+        "required": ["scenario_id", "name", "in_mvp", "risk_level"],
+        "properties": {
+          "scenario_id": { "type": "string" },
+          "name": { "type": "string" },
+          "in_mvp": { "type": "boolean" },
+          "risk_level": { "type": "string", "enum": ["low", "medium", "high_gated"] }
+        }
+      }
+    },
+    "aggregate_root": {
+      "type": "object",
+      "required": ["name", "amount_unit", "state_machine"],
+      "properties": {
+        "name": { "type": "string" },
+        "amount_unit": { "type": "string", "const": "cents" },
+        "state_machine": {
+          "type": "object",
+          "required": ["initial_status", "states", "transitions"],
+          "properties": {
+            "initial_status": { "type": "string" },
+            "states": { "type": "array", "minItems": 2, "items": { "type": "string" } },
+            "transitions": { "type": "array", "minItems": 1 }
+          }
+        }
+      }
+    },
+    "rules": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["rule_id", "rule_name", "logic_expression", "failure_action", "source_document"],
+        "properties": {
+          "rule_id": { "type": "string" },
+          "rule_name": { "type": "string" },
+          "logic_expression": { "type": "string" },
+          "failure_action": { "type": "string" },
+          "source_document": { "type": "string" }
+        }
+      }
+    },
+    "decision_gates": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["gate_id", "gate_name", "approver_role_code", "human_final_authority"],
+        "properties": {
+          "gate_id": { "type": "string" },
+          "gate_name": { "type": "string" },
+          "approver_role_code": { "type": "string" },
+          "human_final_authority": { "type": "boolean", "const": true }
+        }
+      }
+    },
+    "tools": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["tool_name", "data_link", "backend_guards"],
+        "properties": {
+          "tool_name": { "type": "string" },
+          "data_link": {
+            "type": "string",
+            "enum": ["business_api_read", "rag_knowledge", "controlled_write", "workflow_handoff"]
+          },
+          "backend_guards": { "type": "array", "minItems": 1, "items": { "type": "string" } }
+        }
+      }
+    }
+  }
+}

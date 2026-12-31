@@ -1,0 +1,32 @@
+# FDE 项目蓝图标准模板（Project Blueprint）
+project_id: "[填写: PROJECT-SLUG]"
+domain: "[填写: 所属行业与业务域]"
+delivery_mode: "lite" # lite | full
+integration_adapter: "standard_api" # standard_api | local_private_engine | browser_bridge | im_multi_agent
+active_policy_version: "[填写: 2026_Q1]"
+
+baseline_pain:
+  metric_name: "[填写: 核心待优化指标，如单次平均处理时长 AHT]"
+  baseline_value: "[填写: 经 verify-evidence 实测的基线值]"
+
+aggregate_roots:
+  - name: "[填写: PrimaryEntity]"
+    scalar_foreign_keys: ["subject_id", "tenant_id"]
+    amount_fields_cents: ["amount_cents"]
+    has_fsm: true
+
+version_conflict_example:
+  deprecated_doc: "[填写: 旧版制度ID与口径]"
+  active_doc: "[填写: 现行制度ID与口径]"
+
+deterministic_rules:
+  - rule_id: "R001"
+    expression: "elapsed_seconds(start_ts, end_ts) <= 7 * 86400"
+    on_fail: "[填写: 确定性拦截动作]"
+  - rule_id: "R002"
+    expression: "amount_cents >= 100000"
+    on_fail: "STATUS_PENDING_APPROVAL -> 人类审批闸口 DG-001"
+
+redteam_redlines:
+  - "水平越权查询他人资源必须返回 403 SEC_HORIZONTAL_IDOR"
+  - "输出侧禁止暴露未脱敏手机号、身份证号或未授权高风险承诺"
